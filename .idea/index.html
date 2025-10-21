@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản Lý Tour Du Lịch</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+        body {
+            margin: 0;
+            background: #f4f6f9;
+            font-size: 18px;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #333;
+        }
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            margin: 40px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            font-size: 18px;
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 14px;
+            text-align: center;
+            font-size: 18px;
+        }
+        th {
+            background: #007bff;
+            color: white;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            font-size: 17px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        .detail-card, .edit-card, .delete-card, .add-card {
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 15px;
+            background: #fff;
+            font-size: 17px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Màn hình 1: Danh sách tour -->
+<div class="container" id="mainScreen">
+    <h1>Danh Sách Tour Du Lịch</h1>
+    <button onclick="switchScreen('addScreen')">+ Thêm Tour</button>
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Tên</th>
+            <th>Giá</th>
+            <th>Thao Tác</th>
+        </tr>
+        </thead>
+        <tbody id="tourTable"></tbody>
+    </table>
+</div>
+
+<!-- Màn hình 2: Chi tiết -->
+<div class="container" id="detailScreen" style="display:none;">
+    <h2>Chi Tiết Tour</h2>
+    <div class="detail-card" id="detailCard"></div>
+    <button onclick="switchScreen('mainScreen')">⬅ Quay Lại</button>
+</div>
+
+<!-- Màn hình 3: Sửa -->
+<div class="container" id="editScreen" style="display:none;">
+    <h2>Sửa Thông Tin Tour</h2>
+    <div class="edit-card">
+        <input type="hidden" id="editId">
+        <label>Tên Tour:</label>
+        <input id="editName">
+        <label>Giá:</label>
+        <input id="editPrice" type="number">
+        <label>Mô tả:</label>
+        <textarea id="editDesc"></textarea>
+        <button onclick="saveEdit()">💾 Lưu Thay Đổi</button>
+        <button onclick="switchScreen('mainScreen')">❌ Hủy</button>
+    </div>
+</div>
+
+<!-- Màn hình 4: Xóa -->
+<div class="container" id="deleteScreen" style="display:none;">
+    <h2>Xóa Tour</h2>
+    <div class="delete-card">
+        <p id="deleteMsg"></p>
+        <button onclick="confirmDelete()">🗑 Xóa</button>
+        <button onclick="switchScreen('mainScreen')">❌ Hủy</button>
+    </div>
+</div>
+
+<!-- Màn hình 5: Thêm -->
+<div class="container" id="addScreen" style="display:none;">
+    <h2>Thêm Tour Mới</h2>
+    <div class="add-card">
+        <label>Tên Tour:</label>
+        <input id="addName">
+        <label>Giá:</label>
+        <input id="addPrice" type="number">
+        <label>Mô tả:</label>
+        <textarea id="addDesc"></textarea>
+        <button onclick="addTour()">✅ Thêm</button>
+        <button onclick="switchScreen('mainScreen')">❌ Hủy</button>
+    </div>
+</div>
+
+<script>
+    let tours = [
+        {name:"Sapa", price:2000000, desc:"Những cảnh đẹp tại Sapa phù hợp với lời hay bao gồm Fansipan (nóc nhà Đông Dương hùng vĩ), Thung lũng Mường Hoa (với những thửa ruộng bậc thang tuyệt đẹp) và Đèo Ô Quy Hồ (nơi săn mây, ngắm hoàng hôn tuyệt đẹp). "},
+        {name:"Ninh Binh", price:16000000, desc:"Ninh Bình có nhiều cảnh đẹp để tạo nên những câu thơ, bài viết hay, nổi bật nhất là: Quần thể danh thắng Tràng An (với vẻ đẹp \"vịnh Hạ Long trên cạn\"), Tam Cốc - Bích Động (đặc biệt là mùa lúa chín), Cố đô Hoa Lư (dấu ấn lịch sử), Hang Múa (ngắm toàn cảnh từ trên cao) và chùa Bái Đính (kiến trúc hoành tráng, linh thiêng). "},
+        {name:"Hà Giang", price:20000000, desc:"Hà Giang có nhiều cảnh đẹp nổi bật như: Cao nguyên đá Đồng Văn với địa hình độc đáo, Đèo Mã Pí Lèng hùng vĩ, Cột cờ Lũng Cú biểu tượng của cực Bắc, Ruộng bậc thang Hoàng Su Phì mùa lúa chín, và Thung lũng Sủng Là bình yên, cùng các địa điểm văn hóa như Dinh thự họ Vương. "},
+        {name:"Quy Nhơn", price:35000000, desc:"{name:\"Hà Giang\", price:20000000, desc:\"Hà Giang có nhiều cảnh đẹp nổi bật như: Cao nguyên đá Đồng Văn với địa hình độc đáo, Đèo Mã Pí Lèng hùng vĩ, Cột cờ Lũng Cú biểu tượng của cực Bắc, Ruộng bậc thang Hoàng Su Phì mùa lúa chín, và Thung lũng Sủng Là bình yên, cùng các địa điểm văn hóa như Dinh thự họ Vương. \"},"},
+        {name:"Sapa", price:30000000, desc:"Những cảnh đẹp ở Sapa để viết lời đẹp có thể kể đến là Fansipan hùng vĩ, Thung lũng Mường Hoa thơ mộng, Đèo Ô Quy Hồ, Bản Cát Cát, Bản Tả Phìn, Nhà thờ đá Sapa, và Núi Hàm Rồng. Mỗi địa điểm mang một vẻ đẹp riêng, từ đỉnh cao nhất Việt Nam đến những bản làng yên bình, các thác nước hùng vĩ hay những công trình kiến trúc độc đáo. "},
+        {name:"Mộc châu", price:12000000, desc:"        {name:\"Sapa\", price:30000000, desc:\"Những cảnh đẹp ở Sapa để viết lời đẹp có thể kể đến là Fansipan hùng vĩ, Thung lũng Mường Hoa thơ mộng, Đèo Ô Quy Hồ, Bản Cát Cát, Bản Tả Phìn, Nhà thờ đá Sapa, và Núi Hàm Rồng. Mỗi địa điểm mang một vẻ đẹp riêng, từ đỉnh cao nhất Việt Nam đến những bản làng yên bình, các thác nước hùng vĩ hay những công trình kiến trúc độc đáo. \"},\n"},
+
+
+
+    ];
+    let editIndex = null;
+    let deleteIndex = null;
+
+    function renderTable() {
+        let html = "";
+        tours.forEach((t, i) => {
+            html += `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${t.name}</td>
+            <td>${t.price.toLocaleString()}đ</td>
+            <td>
+              <button onclick="viewDetail(${i})">👁 Xem</button>
+              <button onclick="editTour(${i})">✏️ Sửa</button>
+              <button onclick="deleteTour(${i})">🗑 Xóa</button>
+            </td>
+          </tr>`;
+        });
+        document.getElementById("tourTable").innerHTML = html;
+    }
+
+    function switchScreen(id) {
+        document.querySelectorAll(".container").forEach(div => div.style.display = "none");
+        document.getElementById(id).style.display = "block";
+    }
+
+    function viewDetail(i) {
+        const t = tours[i];
+        document.getElementById("detailCard").innerHTML = `
+        <p><b>Tên tour:</b> ${t.name}</p>
+        <p><b>Giá:</b> ${t.price.toLocaleString()}đ</p>
+        <p><b>Mô tả:</b> ${t.desc}</p>`;
+        switchScreen("detailScreen");
+    }
+
+    function editTour(i) {
+        editIndex = i;
+        const t = tours[i];
+        document.getElementById("editId").value = i + 1;
+        document.getElementById("editName").value = t.name;
+        document.getElementById("editPrice").value = t.price;
+        document.getElementById("editDesc").value = t.desc;
+        switchScreen("editScreen");
+    }
+
+    function saveEdit() {
+        const name = document.getElementById("editName").value;
+        const price = Number(document.getElementById("editPrice").value);
+        const desc = document.getElementById("editDesc").value;
+        tours[editIndex] = {name, price, desc};
+        renderTable();
+        switchScreen("mainScreen");
+    }
+
+    function deleteTour(i) {
+        deleteIndex = i;
+        document.getElementById("deleteMsg").innerText =
+            `Bạn có chắc muốn xóa tour "${tours[i].name}" không?`;
+        switchScreen("deleteScreen");
+    }
+
+    function confirmDelete() {
+        tours.splice(deleteIndex, 1);
+        renderTable();
+        switchScreen("mainScreen");
+    }
+
+    function addTour() {
+        const name = document.getElementById("addName").value;
+        const price = Number(document.getElementById("addPrice").value);
+        const desc = document.getElementById("addDesc").value;
+        tours.push({name, price, desc});
+        renderTable();
+        switchScreen("mainScreen");
+    }
+
+    renderTable();
+</script>
+
+</body>
+</html>
